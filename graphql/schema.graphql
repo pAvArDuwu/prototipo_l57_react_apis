@@ -18,11 +18,11 @@ type Mutation {
     ): Ruta! @create
 
     updateRuta(
-        id: ID!
+        id: ID! @whereKey
         nombre: String
         origen: String
         destino: String
     ): Ruta! @update
 
-    deleteRuta(id: ID!): Ruta @delete
+    deleteRuta(id: ID! @whereKey): Ruta @delete
 }

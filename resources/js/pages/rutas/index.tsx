@@ -3,7 +3,7 @@ import { Head } from '@inertiajs/react';
 import { Trash2, Edit2, Plus, MapPin } from 'lucide-react';
 import RouteMap from '@/components/route-map';
 import { apiService } from '@/services/api';
-import { Clock, Navigation2, Thermometer, MapPin as MapPinIcon } from 'lucide-react';
+import { Clock, Navigation2, Thermometer, MapPin as MapPinIcon, Sun } from 'lucide-react';
 
 const GET_RUTAS = `
   query GetRutas {
@@ -56,6 +56,7 @@ export default function RutasIndex() {
     const [activeRuta, setActiveRuta] = useState<any>(null);
     const [routeInfo, setRouteInfo] = useState<{distance: number, duration: number, destCoords: [number, number]} | null>(null);
     const [weather, setWeather] = useState<any>(null);
+    const [sunInfo, setSunInfo] = useState<any>(null);
 
     const loadRutas = async () => {
         setLoading(true);
@@ -80,20 +81,26 @@ export default function RutasIndex() {
         if (!routeInfo?.destCoords) return;
 
         let isMounted = true;
-        const fetchWeather = async () => {
+        const fetchExtraData = async () => {
             try {
-                const w = await apiService.getWeather(routeInfo.destCoords[0], routeInfo.destCoords[1]);
-                if (isMounted) setWeather(w);
+                const [w, s] = await Promise.all([
+                    apiService.getWeather(routeInfo.destCoords[0], routeInfo.destCoords[1]),
+                    apiService.getSunriseSunset(routeInfo.destCoords[0], routeInfo.destCoords[1])
+                ]);
+                if (isMounted) {
+                    setWeather(w);
+                    setSunInfo(s);
+                }
             } catch (err) {
-                console.error('Error fetching weather', err);
+                console.error('Error fetching extra data', err);
             }
         };
 
         // Fetch immediately
-        fetchWeather();
+        fetchExtraData();
 
         // Refresh every 5 minutes (300000 ms)
-        const interval = setInterval(fetchWeather, 300000);
+        const interval = setInterval(fetchExtraData, 300000);
         return () => {
             isMounted = false;
             clearInterval(interval);
@@ -139,6 +146,7 @@ export default function RutasIndex() {
                     setActiveRuta(null);
                     setRouteInfo(null);
                     setWeather(null);
+                    setSunInfo(null);
                 }
                 loadRutas();
             } catch (err: any) {
@@ -237,6 +245,7 @@ export default function RutasIndex() {
                                                 setActiveRuta(ruta);
                                                 setRouteInfo(null);
                                                 setWeather(null);
+                                                setSunInfo(null);
                                             }
                                         }}
                                         className={`group cursor-pointer rounded-xl p-3 border transition-all duration-200 ${activeRuta?.id === ruta.id ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-neutral-200 dark:border-neutral-800 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
@@ -266,38 +275,49 @@ export default function RutasIndex() {
                 <div className="lg:col-span-2 space-y-6">
                     {/* Widgets Info */}
                     {activeRuta && routeInfo && (
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div className="bg-white dark:bg-neutral-900 p-4 rounded-2xl shadow-sm border border-neutral-200 dark:border-neutral-800 flex items-center gap-4">
-                                <div className="p-3 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl">
-                                    <Navigation2 size={24} />
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div className="bg-white dark:bg-neutral-900 p-4 rounded-2xl shadow-sm border border-neutral-200 dark:border-neutral-800 flex flex-col items-start gap-2">
+                                <div className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl">
+                                    <Navigation2 size={20} />
                                 </div>
                                 <div>
-                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Distancia Total</p>
-                                    <p className="text-xl font-bold text-neutral-800 dark:text-neutral-100">
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Distancia</p>
+                                    <p className="text-lg font-bold text-neutral-800 dark:text-neutral-100">
                                         {(routeInfo.distance / 1000).toFixed(1)} km
                                     </p>
                                 </div>
                             </div>
-                            <div className="bg-white dark:bg-neutral-900 p-4 rounded-2xl shadow-sm border border-neutral-200 dark:border-neutral-800 flex items-center gap-4">
-                                <div className="p-3 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-xl">
-                                    <Clock size={24} />
+                            <div className="bg-white dark:bg-neutral-900 p-4 rounded-2xl shadow-sm border border-neutral-200 dark:border-neutral-800 flex flex-col items-start gap-2">
+                                <div className="p-2 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-xl">
+                                    <Clock size={20} />
                                 </div>
                                 <div>
-                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Tiempo Estimado</p>
-                                    <p className="text-xl font-bold text-neutral-800 dark:text-neutral-100">
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Tiempo</p>
+                                    <p className="text-lg font-bold text-neutral-800 dark:text-neutral-100">
                                         {Math.floor(routeInfo.duration / 3600) > 0 ? `${Math.floor(routeInfo.duration / 3600)}h ` : ''}
                                         {Math.floor((routeInfo.duration % 3600) / 60)}m
                                     </p>
                                 </div>
                             </div>
-                            <div className="bg-white dark:bg-neutral-900 p-4 rounded-2xl shadow-sm border border-neutral-200 dark:border-neutral-800 flex items-center gap-4">
-                                <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl">
-                                    <Thermometer size={24} />
+                            <div className="bg-white dark:bg-neutral-900 p-4 rounded-2xl shadow-sm border border-neutral-200 dark:border-neutral-800 flex flex-col items-start gap-2">
+                                <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                                    <Thermometer size={20} />
                                 </div>
                                 <div>
-                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Clima ({activeRuta.destino})</p>
-                                    <p className="text-xl font-bold text-neutral-800 dark:text-neutral-100">
-                                        {weather ? `${weather.temperature}°C` : 'Cargando...'}
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Clima</p>
+                                    <p className="text-lg font-bold text-neutral-800 dark:text-neutral-100">
+                                        {weather ? `${weather.temperature}°C` : '...'}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="bg-white dark:bg-neutral-900 p-4 rounded-2xl shadow-sm border border-neutral-200 dark:border-neutral-800 flex flex-col items-start gap-2">
+                                <div className="p-2 bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-xl">
+                                    <Sun size={20} />
+                                </div>
+                                <div>
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Atardecer</p>
+                                    <p className="text-lg font-bold text-neutral-800 dark:text-neutral-100">
+                                        {sunInfo ? new Date(sunInfo.sunset).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '...'}
                                     </p>
                                 </div>
                             </div>

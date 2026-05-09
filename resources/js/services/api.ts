@@ -64,5 +64,15 @@ export const apiService = {
             return data.current_weather; // { temperature: 25.1, weathercode: 0, ... }
         }
         return null;
+    },
+
+    // --- 5. Sunrise-Sunset API ---
+    getSunriseSunset: async (lat: number, lon: number) => {
+        const res = await fetch(`https://api.sunrise-sunset.org/json?lat=${lat}&lng=${lon}&formatted=0`);
+        const data = await res.json();
+        if (data && data.results) {
+            return data.results;
+        }
+        return null;
     }
 };
