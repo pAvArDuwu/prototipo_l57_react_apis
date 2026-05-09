@@ -1,0 +1,28 @@
+type Ruta {
+    id: ID!
+    nombre: String!
+    origen: String!
+    destino: String!
+}
+
+type Query {
+    rutas: [Ruta!]! @all
+    ruta(id: ID! @eq): Ruta @find
+}
+
+type Mutation {
+    createRuta(
+        nombre: String!
+        origen: String!
+        destino: String!
+    ): Ruta! @create
+
+    updateRuta(
+        id: ID!
+        nombre: String
+        origen: String
+        destino: String
+    ): Ruta! @update
+
+    deleteRuta(id: ID!): Ruta @delete
+}
