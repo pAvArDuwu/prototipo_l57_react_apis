@@ -5,24 +5,38 @@ type Ruta {
     destino: String!
 }
 
+type User {
+    id: ID!
+    name: String!
+    email: String!
+}
+
+type AuthPayload {
+    token: String!
+    user: User!
+}
+
 type Query {
-    rutas: [Ruta!]! @all
-    ruta(id: ID! @eq): Ruta @find
+    rutas: [Ruta!]! @all @guard(with: ["api"])
+    ruta(id: ID! @eq): Ruta @find @guard(with: ["api"])
+    me: User @auth(guard: "api")
 }
 
 type Mutation {
+    login(email: String!, password: String!): AuthPayload!
+
     createRuta(
         nombre: String!
         origen: String!
         destino: String!
-    ): Ruta! @create
+    ): Ruta! @create @guard(with: ["api"])
 
     updateRuta(
         id: ID! @whereKey
         nombre: String
         origen: String
         destino: String
-    ): Ruta! @update
+    ): Ruta! @update @guard(with: ["api"])
 
-    deleteRuta(id: ID! @whereKey): Ruta @delete
+    deleteRuta(id: ID! @whereKey): Ruta @delete @guard(with: ["api"])
 }
